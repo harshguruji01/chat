@@ -4,4 +4,5 @@
     <string name="title_activity_main">GuruChat</string>
     <string name="package_name">com.harshguruji.guruchat</string>
     <string name="custom_url_scheme">com.harshguruji.guruchat</string>
+    <string name="google_client_id" translatable="false">546060150405-li8hvl4a8qsar6hggh94ivi827u99gk2.apps.googleusercontent.com</string>
 </resources>
