@@ -5,6 +5,8 @@ import type { User, Session } from '@supabase/supabase-js';
 import { compressAvatar } from '../lib/compression';
 import { registerCurrentDeviceSession, getEffectiveAccountState } from '../services/authService';
 import { getOAuthRedirectUrl } from '../config/environment';
+import { App as CapacitorApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 
 export interface SavedAccount {
   id: string;
@@ -146,8 +148,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     );
 
+    let appUrlHandle: { remove: () => Promise<void> } | null = null;
+    if (Capacitor.isNativePlatform()) {
+      CapacitorApp.addListener('appUrlOpen', async ({ url }) => {
+        try {
+          if (!url || (!url.includes('login-callback') && !url.includes('auth-callback'))) return;
+          const parsed = new URL(url);
+          const code = parsed.searchParams.get('code');
+          if (code) {
+            await supabase.auth.exchangeCodeForSession(code);
+            return;
+          }
+          const hash = parsed.hash ? parsed.hash.replace(/^#/, '') : parsed.search.replace(/^\?/, '');
+          const hashParams = new URLSearchParams(hash);
+          const access_token = hashParams.get('access_token');
+          const refresh_token = hashParams.get('refresh_token');
+          if (access_token && refresh_token) {
+            await supabase.auth.setSession({ access_token, refresh_token });
+          }
+        } catch (err) {
+          console.error('Native OAuth callback error:', err);
+        }
+      }).then((h) => {
+        appUrlHandle = h;
+      });
+    }
+
     return () => {
       subscription.unsubscribe();
+      appUrlHandle?.remove().catch(() => {});
     };
   }, []);
 
@@ -213,7 +242,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           redirectTo,
           queryParams: {
             access_type: 'offline',
-            prompt: 'select_account',
           },
         },
       });

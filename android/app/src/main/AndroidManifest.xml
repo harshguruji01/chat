@@ -35,6 +35,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="com.harshguruji.guruchat" />
+                <data android:scheme="guruchat" android:host="auth-callback" />
             </intent-filter>
 
         </activity>
